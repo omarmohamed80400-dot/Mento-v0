@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian">#0B1120</color>
+    <color name="mento_card">#151D30</color>
+    <color name="mento_cyan">#38BDF8</color>
+    <color name="mento_blue">#2563EB</color>
+    <!-- Warm cream tile behind the navy/blue/amber hourglass-shield mark. -->
+    <color name="ic_launcher_background">#F5F0E6</color>
+</resources>

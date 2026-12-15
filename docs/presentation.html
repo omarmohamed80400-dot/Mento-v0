@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mento — App Presentation</title>
+<style>
+  @font-face { font-family: "Changa"; src: url("../assets/fonts/Changa-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Rubik"; src: url("../assets/fonts/Rubik-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Rubik"; src: url("../assets/fonts/Rubik-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Rubik"; src: url("../assets/fonts/Rubik-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+
+  :root {
+    --obsidian: #0B1120;
+    --obsidian-2: #101A33;
+    --cream: #F5F0E6;
+    --blue: #2761E9;
+    --blue-soft: #5B8CFF;
+    --orange: #F49E0D;
+    --ink: #0F1522;
+    --text: #E7ECF6;
+    --muted: #9DAAC2;
+    --line: rgba(255, 255, 255, 0.11);
+    --card: rgba(255, 255, 255, 0.045);
+    --heading: "Changa", "Segoe UI", system-ui, sans-serif;
+    --body: "Rubik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Code", "Consolas", "SFMono-Regular", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--body);
+    color: var(--text);
+    background:
+      radial-gradient(1100px 620px at 88% -10%, rgba(39, 97, 233, 0.26), transparent 62%),
+      radial-gradient(820px 520px at -8% 108%, rgba(244, 158, 13, 0.13), transparent 60%),
+      var(--obsidian);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100dvh; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(255,255,255,0.07); z-index: 20; }
+  .progress .bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--orange)); transition: width 0.25s ease; }
+
+  .deck {
+    position: relative;
+    width: min(100vw, calc((100dvh - 84px) * 16 / 9));
+    max-width: 1360px;
+    aspect-ratio: 16 / 9;
+    margin-top: 10px;
+  }
+  .slide {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column;
+    padding: clamp(22px, 3.4vw, 54px) clamp(24px, 4.2vw, 68px) clamp(20px, 2.6vw, 40px);
+    overflow: auto;
+    animation: rise 0.32s ease both;
+  }
+  .slide.active { display: flex; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .kicker {
+    display: inline-flex; align-items: center; gap: 0.55em;
+    font-size: clamp(10px, 0.82vw, 13px); font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--orange); margin: 0 0 0.7em;
+  }
+  .kicker::before { content: ""; width: 22px; height: 2px; background: var(--orange); border-radius: 2px; }
+  h1, h2, h3 { font-family: var(--heading); font-weight: 600; line-height: 1.08; margin: 0; color: #fff; }
+  h2 { font-size: clamp(24px, 2.75vw, 42px); letter-spacing: -0.01em; margin-bottom: 0.35em; }
+  h3 { font-size: clamp(15px, 1.25vw, 20px); margin-bottom: 0.3em; }
+  p { margin: 0; font-size: clamp(12.5px, 1.06vw, 17px); line-height: 1.55; color: var(--text); }
+  p.lead { font-size: clamp(14px, 1.28vw, 20px); color: #C9D3E6; max-width: 62ch; }
+  p.sub { color: var(--muted); font-size: clamp(11.5px, 0.95vw, 15px); line-height: 1.5; }
+  strong { color: #fff; font-weight: 600; }
+  .accent { color: var(--orange); }
+  .cyan { color: var(--blue-soft); }
+
+  ul.clean { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.7em; }
+  ul.clean li { position: relative; padding-left: 1.35em; font-size: clamp(12.5px, 1.06vw, 17px); line-height: 1.45; color: var(--text); }
+  ul.clean li::before { content: ""; position: absolute; left: 0; top: 0.52em; width: 7px; height: 7px; border-radius: 2px; background: var(--orange); transform: rotate(45deg); }
+  ul.clean li .sub-note { display: block; color: var(--muted); font-size: 0.9em; margin-top: 0.15em; }
+
+  .grow { flex: 1; min-height: 0; }
+  .stack { display: flex; flex-direction: column; gap: clamp(10px, 1.2vw, 18px); }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 18px); }
+  .cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cards.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: clamp(12px, 1.35vw, 22px);
+    display: flex; flex-direction: column; gap: 0.4em; min-width: 0;
+  }
+  .card .ico {
+    width: 2.1em; height: 2.1em; font-size: clamp(14px, 1.15vw, 18px); border-radius: 10px;
+    display: grid; place-items: center; font-weight: 700; flex: none;
+    background: rgba(39, 97, 233, 0.18); color: var(--blue-soft); border: 1px solid rgba(91, 140, 255, 0.3);
+  }
+  .card.warm .ico { background: rgba(244, 158, 13, 0.16); color: var(--orange); border-color: rgba(244, 158, 13, 0.32); }
+  .card.green .ico { background: rgba(16, 185, 129, 0.16); color: #4ADE9E; border-color: rgba(16, 185, 129, 0.32); }
+  .card p { color: var(--muted); font-size: clamp(11.5px, 0.95vw, 15px); line-height: 1.48; }
+  .card h3 { color: #fff; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 0.45em;
+    padding: 0.35em 0.75em; border-radius: 999px; font-size: clamp(10.5px, 0.85vw, 13.5px); font-weight: 600;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); color: #D5DEED; white-space: nowrap;
+  }
+  .pill.orange { color: var(--orange); border-color: rgba(244,158,13,0.35); background: rgba(244,158,13,0.1); }
+  .pill.blue { color: var(--blue-soft); border-color: rgba(91,140,255,0.35); background: rgba(39,97,233,0.12); }
+  .pill.green { color: #4ADE9E; border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.1); }
+
+  .two-col { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(16px, 2vw, 34px); align-items: start; min-height: 0; }
+  .two-col.wide-left { grid-template-columns: 1.25fr 0.75fr; }
+  .two-col.wide-right { grid-template-columns: 0.8fr 1.2fr; }
+  .two-col.center { align-items: center; }
+
+  /* architecture stack */
+  .arch { display: flex; flex-direction: column; gap: 9px; }
+  .layer {
+    display: grid; grid-template-columns: 9.5em 1fr; gap: 0.9em; align-items: center;
+    padding: clamp(9px, 0.95vw, 15px) clamp(11px, 1.1vw, 18px);
+    border-radius: 14px; border: 1px solid var(--line); background: var(--card);
+  }
+  .layer .tag { font-family: var(--heading); font-size: clamp(12px, 0.98vw, 15.5px); font-weight: 600; color: var(--orange); letter-spacing: 0.02em; }
+  .layer .what { font-size: clamp(11px, 0.9vw, 14px); color: var(--muted); line-height: 1.42; }
+  .layer .what strong { color: #fff; }
+  .layer.l-ui { border-left: 4px solid var(--orange); }
+  .layer.l-ctrl { border-left: 4px solid var(--blue-soft); }
+  .layer.l-svc { border-left: 4px solid #4ADE9E; }
+  .layer.l-native { border-left: 4px solid #F5F0E6; background: rgba(245,240,230,0.06); }
+
+  /* flow steps */
+  .flow { display: flex; flex-direction: column; gap: 7px; }
+  .step { display: grid; grid-template-columns: 2em 1fr; gap: 0.7em; align-items: start; padding: clamp(7px, 0.72vw, 11px) clamp(9px, 0.9vw, 14px); border-radius: 12px; background: var(--card); border: 1px solid var(--line); position: relative; }
+  .step .n { width: 2em; height: 2em; border-radius: 999px; display: grid; place-items: center; font-size: clamp(11px, 0.9vw, 14px); font-weight: 700; background: rgba(39,97,233,0.22); color: #BBD0FF; border: 1px solid rgba(91,140,255,0.35); }
+  .step.hot .n { background: rgba(244,158,13,0.2); color: var(--orange); border-color: rgba(244,158,13,0.4); }
+  .step .txt { font-size: clamp(11.5px, 0.95vw, 15px); line-height: 1.42; color: var(--text); padding-top: 0.22em; }
+  .step .txt small { display: block; color: var(--muted); font-size: 0.88em; margin-top: 0.12em; }
+
+  code, .mono { font-family: var(--mono); font-size: 0.92em; }
+  code.inline { background: rgba(255,255,255,0.08); border: 1px solid var(--line); padding: 0.08em 0.4em; border-radius: 6px; color: #DCE6FA; white-space: nowrap; }
+  pre {
+    margin: 0; padding: clamp(11px, 1.05vw, 17px) clamp(12px, 1.15vw, 19px);
+    background: #070D1B; border: 1px solid var(--line); border-radius: 14px;
+    font-family: var(--mono); font-size: clamp(10px, 0.82vw, 13px); line-height: 1.55;
+    color: #C9D6F0; overflow: auto; white-space: pre; tab-size: 2;
+  }
+  pre .c { color: #6F819F; }
+  pre .k { color: #F7B955; }
+  pre .f { color: #7FB0FF; }
+  pre .s { color: #8FE3B0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: clamp(10.5px, 0.88vw, 14px); }
+  th { text-align: left; font-weight: 600; color: var(--orange); font-size: 0.86em; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 0.7em 0.45em 0; border-bottom: 1px solid rgba(244,158,13,0.3); }
+  td { padding: 0.5em 0.7em 0.5em 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text); line-height: 1.4; }
+  td:first-child { white-space: nowrap; }
+  td code { color: #F4C77A; white-space: nowrap; }
+
+  .note {
+    display: flex; gap: 0.7em; align-items: flex-start;
+    padding: clamp(9px, 0.9vw, 14px) clamp(11px, 1.05vw, 17px);
+    border-radius: 12px; background: rgba(244,158,13,0.08); border: 1px solid rgba(244,158,13,0.25);
+    font-size: clamp(11.5px, 0.93vw, 14.5px); line-height: 1.45; color: #E9DFCB;
+  }
+  .note.blue { background: rgba(39,97,233,0.1); border-color: rgba(91,140,255,0.28); color: #D6E2FA; }
+  .note .b { font-weight: 700; color: var(--orange); flex: none; }
+  .note.blue .b { color: var(--blue-soft); }
+
+  /* title slide */
+  .title-slide { background: var(--cream); color: var(--ink); border-radius: 0; padding: clamp(26px, 4vw, 62px); }
+  .title-slide .brand-row { display: flex; align-items: center; gap: 18px; }
+  .title-slide h1 { font-size: clamp(52px, 8.2vw, 130px); color: var(--ink); letter-spacing: -0.02em; line-height: 0.95; }
+  .title-slide .tagline { font-family: var(--heading); font-size: clamp(16px, 2vw, 30px); color: #2A3550; margin-top: 0.5em; }
+  .title-slide .tagline em { font-style: normal; color: var(--blue); }
+  .title-slide .meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: clamp(14px, 2vw, 30px); }
+  .title-slide .pill { background: rgba(15,21,34,0.05); border-color: rgba(15,21,34,0.14); color: #1C2740; }
+  .title-slide .pill.blue { background: rgba(39,97,233,0.1); border-color: rgba(39,97,233,0.28); color: #1E4DC0; }
+  .title-slide .pill.orange { background: rgba(244,158,13,0.14); border-color: rgba(200,120,0,0.3); color: #9A5B00; }
+  .title-slide .corner { position: absolute; right: clamp(18px, 3vw, 48px); bottom: clamp(18px, 3vw, 46px); text-align: right; font-size: clamp(11px, 0.95vw, 15px); color: #5B6785; line-height: 1.5; }
+  .title-slide .grid-lines { position: absolute; inset: 0; opacity: 0.5; background-image: linear-gradient(rgba(15,21,34,0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(15,21,34,0.055) 1px, transparent 1px); background-size: 44px 44px; mask-image: linear-gradient(to bottom left, transparent 20%, #000 100%); pointer-events: none; }
+  .title-slide > * { position: relative; }
+
+  .logo-tile {
+    background: var(--cream); border-radius: 23%;
+    display: grid; place-items: center; flex: none;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(15, 21, 34, 0.06);
+  }
+  .logo-tile svg { width: 88%; height: 88%; display: block; }
+  .title-slide .logo-tile { width: clamp(84px, 11vw, 150px); height: clamp(84px, 11vw, 150px); box-shadow: 0 22px 46px rgba(15, 21, 34, 0.2); }
+
+  /* big stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(8px, 1vw, 14px); }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: clamp(10px, 1vw, 16px); }
+  .stat b { display: block; font-family: var(--heading); font-size: clamp(20px, 2.2vw, 34px); color: var(--orange); line-height: 1.05; }
+  .stat span { display: block; margin-top: 0.3em; font-size: clamp(10px, 0.82vw, 13px); color: var(--muted); line-height: 1.35; }
+
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px, 1.2vw, 18px); }
+  .vs .col { border-radius: 16px; padding: clamp(12px, 1.3vw, 20px); border: 1px solid var(--line); background: var(--card); }
+  .vs .col.good { border-color: rgba(16,185,129,0.32); background: rgba(16,185,129,0.06); }
+  .vs .col h3 { color: #fff; margin-bottom: 0.5em; font-size: clamp(13px, 1.08vw, 17px); }
+  .vs .col p { color: var(--muted); font-size: clamp(11.5px, 0.94vw, 15px); }
+
+  .formula {
+    font-family: var(--heading); font-size: clamp(18px, 1.9vw, 30px); color: #fff;
+    padding: clamp(10px, 1.1vw, 18px) clamp(13px, 1.4vw, 22px); border-radius: 14px;
+    background: rgba(39,97,233,0.12); border: 1px solid rgba(91,140,255,0.28); text-align: center;
+  }
+  .formula small { display: block; font-family: var(--body); font-size: 0.46em; color: var(--muted); margin-top: 0.35em; }
+
+  .dots { display: flex; gap: 5px; flex-wrap: wrap; max-width: 420px; }
+  .dots i { width: 16px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.16); cursor: pointer; }
+  .dots i.on { background: var(--orange); }
+  .dots i:hover { background: rgba(255,255,255,0.45); }
+
+  .controls {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 56px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 clamp(12px, 2.4vw, 30px);
+    background: linear-gradient(to top, rgba(7, 12, 23, 0.96), rgba(7, 12, 23, 0.55) 70%, transparent);
+  }
+  .controls .group { display: flex; align-items: center; gap: 9px; }
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: rgba(255,255,255,0.06); color: var(--text);
+    font-family: var(--body); font-size: 12.5px; font-weight: 600; padding: 8px 13px; border-radius: 10px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.25); }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { background: #346FF5; }
+  .btn:focus-visible, .dots i:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  .counter { font-family: var(--heading); font-size: 14px; color: #C6D1E4; min-width: 58px; text-align: center; }
+  .hint { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .hint kbd { font-family: var(--mono); background: rgba(255,255,255,0.08); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font-size: 10.5px; color: #D6E0F2; }
+
+  @media (max-width: 900px), (max-height: 560px) {
+    body { height: auto; min-height: 100dvh; overflow: auto; display: block; padding: 10px 10px 74px; }
+    .deck { width: 100%; max-width: none; aspect-ratio: auto; height: calc(100dvh - 96px); min-height: 420px; }
+    .slide { padding: 18px 16px 20px; }
+    .two-col, .two-col.wide-left, .two-col.wide-right { grid-template-columns: 1fr; }
+    .cards.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cards.three { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .layer { grid-template-columns: 1fr; gap: 0.3em; }
+    .hint { display: none; }
+    .title-slide .corner { position: static; text-align: left; margin-top: 20px; }
+    .title-slide .brand-row { flex-wrap: wrap; gap: 12px; }
+  }
+  @media (max-width: 520px) {
+    .cards, .cards.four { grid-template-columns: 1fr; }
+    .vs { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    @page { size: A4 landscape; margin: 0; }
+    html, body { height: auto; overflow: visible; display: block; background: var(--obsidian) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .progress, .controls { display: none !important; }
+    .deck { width: 100%; max-width: none; aspect-ratio: auto; height: auto; margin: 0; }
+    .slide { display: flex !important; position: relative; inset: auto; width: 100%; height: 100vh; page-break-after: always; break-after: page; overflow: hidden; animation: none; }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+    .slide.active { display: flex !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide { animation: none; }
+    .progress .bar { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Brand mark: navy shield, blue triangle, orange centre dot -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="mark" viewBox="0 0 100 100">
+      <path d="M50 6 C61 14 73 17 88 17 L88 45 C88 67 72 84 50 94 C28 84 12 67 12 45 L12 17 C27 17 39 14 50 6 Z" fill="#0F1522"/>
+      <path d="M50 27 L71 69 L29 69 Z" fill="#2761E9" stroke="#2761E9" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="50" cy="55.5" r="8.2" fill="#F49E0D"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
+
+<main class="deck" id="deck" aria-live="polite">
+
+  <!-- 1 · TITLE -->
+  <section class="slide title-slide active" aria-label="Title">
+    <div class="grid-lines" aria-hidden="true"></div>
+    <div class="grow stack" style="justify-content:center; gap:0.4em;">
+      <div class="brand-row">
+        <div class="logo-tile" aria-hidden="true">
+          <svg viewBox="0 0 100 100"><use href="#mark"/></svg>
+        </div>
+        <div>
+          <h1>Mento</h1>
+          <p class="tagline">Focus deeper. <em>Scroll less.</em></p>
+        </div>
+      </div>
+      <p style="margin-top:1.2em; max-width:56ch; color:#3D4A66; font-size:clamp(13px,1.15vw,18px); line-height:1.55;">
+        App documentation &amp; technical walkthrough — what Mento does, how it is built,
+        and how the Flutter + Kotlin pieces fit together.
+      </p>
+      <div class="meta">
+        <span class="pill blue">Flutter · Dart</span>
+        <span class="pill">Kotlin · Android</span>
+        <span class="pill orange">Focus Shield</span>
+        <span class="pill">English · العربية</span>
+        <span class="pill">v1.0.0 · com.omar.mento</span>
+      </div>
+    </div>
+    <div class="corner">Use <strong>←</strong> / <strong>→</strong> to move through the deck<br>Press <strong>F</strong> for fullscreen · <strong>P</strong> to print / save as PDF</div>
+  </section>
+
+  <!-- 2 · WHY -->
+  <section class="slide" aria-label="Why Mento exists">
+    <p class="kicker">The idea</p>
+    <h2>Focus apps usually fix only one piece</h2>
+    <p class="lead" style="margin-bottom:1em;">A timer you can ignore. A blocker you can switch off. A task list with no connection to how you actually spend your attention.</p>
+    <div class="cards three grow">
+      <div class="card warm">
+        <div class="ico">1</div>
+        <h3>Timers pause when you leave</h3>
+        <p>A countdown that ticks only while the app is open is easy to escape. Mento stores an <strong>absolute end time</strong>, so the session keeps running in your pocket, after a reboot, even if the app is killed.</p>
+      </div>
+      <div class="card">
+        <div class="ico">2</div>
+        <h3>Quitting is one tap</h3>
+        <p>“Are you sure?” doesn’t stop doom-scrolling. Mento’s early exit is a <strong>Calculus Emergency Exit</strong> — solve a definite integral, or wait out an escalating cooldown.</p>
+      </div>
+      <div class="card green">
+        <div class="ico">3</div>
+        <h3>Tasks and focus are separate</h3>
+        <p>Mento connects them: finished sessions feed the streak and weekly chart, pending work changes the <strong>companion’s mood</strong>, and the shield protects the time you planned.</p>
+      </div>
+    </div>
+    <div class="note blue" style="margin-top:14px;">
+      <span class="b">One loop</span>
+      <span><strong>Plan</strong> in Tasks → <strong>focus</strong> with the shield up → <strong>reflect</strong> in streak &amp; weekly stats → repeat.</span>
+    </div>
+  </section>
+
+  <!-- 3 · FEATURE TOUR -->
+  <section class="slide" aria-label="Feature tour">
+    <p class="kicker">Feature tour</p>
+    <h2>One app, four connected jobs</h2>
+    <div class="cards four grow" style="align-content:stretch;">
+      <div class="card warm">
+        <div class="ico">◷</div>
+        <h3>Focus timer</h3>
+        <p>1 minute to <strong>6 months</strong> (26 weeks). Presets plus a custom month / day / hour / minute picker.</p>
+        <div class="row" style="margin-top:auto; padding-top:0.5em;"><span class="pill orange">Wall-clock</span></div>
+      </div>
+      <div class="card">
+        <div class="ico">⛨</div>
+        <h3>Focus Shield</h3>
+        <p>A native foreground service watches the foreground app and pulls up the <strong>Focus Lock</strong> screen during a session.</p>
+        <div class="row" style="margin-top:auto; padding-top:0.5em;"><span class="pill blue">Android · Kotlin</span></div>
+      </div>
+      <div class="card green">
+        <div class="ico">✓</div>
+        <h3>Smart Tasks</h3>
+        <p>Create, edit, complete and filter tasks with focus lengths and deadlines. A Mon–Sun strip, streak and weekly focus chart.</p>
+        <div class="row" style="margin-top:auto; padding-top:0.5em;"><span class="pill green">Streak &amp; stats</span></div>
+      </div>
+      <div class="card">
+        <div class="ico">∫</div>
+        <h3>Emergency Exit</h3>
+        <p>End a session early only by solving a generated integral. Wrong answers add cooldown and raise the difficulty.</p>
+        <div class="row" style="margin-top:auto; padding-top:0.5em;"><span class="pill">15 s → 30 s → 60 s …</span></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px; gap:8px;">
+      <span class="pill">Break mode — pause shield, add break time to the end</span>
+      <span class="pill">Allowed apps — chosen <strong>before</strong> locking, frozen during</span>
+      <span class="pill">Mento Companion — 4 moods</span>
+      <span class="pill">Cloud sync + offline mode</span>
+      <span class="pill">English / العربية · dark / light</span>
+    </div>
+  </section>
+
+  <!-- 4 · SCREENS + USER JOURNEY -->
+  <section class="slide" aria-label="Screens and user journey">
+    <p class="kicker">How it feels to use</p>
+    <h2>Three tabs, one session flow</h2>
+    <div class="two-col wide-left grow">
+      <div class="flow">
+        <div class="step"><span class="n">1</span><div class="txt">Sign in (or <strong>Continue offline</strong> when Firebase isn’t configured) → email verification → <strong>HomeShell</strong></div></div>
+        <div class="step"><span class="n">2</span><div class="txt"><strong>Focus tab</strong> — pick a duration, choose allowed apps, enable Focus Lock, tap <strong>Start Focus</strong></div></div>
+        <div class="step hot"><span class="n">3</span><div class="txt"><strong>Shield goes up</strong> — native service starts; whitelisted apps stay open, others are blocked</div></div>
+        <div class="step"><span class="n">4</span><div class="txt">Distraction? The <strong>Focus Lock</strong> screen appears: “Distraction Blocked”, allowed app tiles, <strong>Emergency Exit</strong>, “Back to Mento”</div></div>
+        <div class="step"><span class="n">5</span><div class="txt"><strong>Break</strong> pauses the shield and adds break time to the session end — no focus time is lost</div></div>
+        <div class="step"><span class="n">6</span><div class="txt">Session ends → <strong>summary dialog</strong> (time focused, blocks) → stats, streak and companion update</div></div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3>Focus <span class="mono" style="color:var(--muted); font-weight:400;">· tab 0</span></h3>
+          <p>Timer dial, Focus Lock toggle, breaks, allowed apps, duration picker, mini timer pill.</p>
+        </div>
+        <div class="card">
+          <h3>Tasks <span class="mono" style="color:var(--muted); font-weight:400;">· tab 1</span></h3>
+          <p>Companion banner, week strip, task tiles with filters (All / To do / Today / Done), editor sheet.</p>
+        </div>
+        <div class="card">
+          <h3>Shield <span class="mono" style="color:var(--muted); font-weight:400;">· tab 2</span></h3>
+          <p>Shield status, weekly focus chart, setup checklist (permissions), allowed apps launcher.</p>
+        </div>
+        <div class="card warm">
+          <h3>Plus</h3>
+          <p>Settings (language, theme, defaults, permissions, account), login / register / verify screens, Focus Lock screen, summary dialog.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · ARCHITECTURE -->
+  <section class="slide" aria-label="Architecture">
+    <p class="kicker">Architecture</p>
+    <h2>Four layers, each knowing only the one below</h2>
+    <div class="two-col wide-left grow">
+      <div class="arch">
+        <div class="layer l-ui">
+          <div class="tag">UI</div>
+          <div class="what"><strong>screens/ · widgets/</strong> — Flutter Material 3 widgets. Subscribe with <code>context.watch</code>, call actions with <code>context.read</code>. Never own business data.</div>
+        </div>
+        <div class="layer l-ctrl">
+          <div class="tag">State</div>
+          <div class="what"><strong>controllers/</strong> — six <code>ChangeNotifier</code> classes registered with Provider: Settings, Tasks, <strong>Focus</strong>, Shield, Companion, CloudSession.</div>
+        </div>
+        <div class="layer l-svc">
+          <div class="tag">Domain · services</div>
+          <div class="what"><strong>models/ · services/</strong> — pure Dart: <code>MentoTask</code>, <code>FocusMath</code>, <code>LocalStore</code>, <code>AuthService</code>, <code>CloudContext</code>, <code>DetoxPlatform</code> (abstract).</div>
+        </div>
+        <div class="layer l-native">
+          <div class="tag">Native · Android</div>
+          <div class="what"><strong>Kotlin</strong> — <code>MainActivity</code> hosts the MethodChannel <code>com.omar.mento/detox</code>. <code>DetoxBlockerService</code> enforces sessions; <code>DetoxPrefs</code> shares state with Dart.</div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3>Why it’s testable</h3>
+          <p>Every external dependency sits behind an interface: <code>DetoxPlatform</code>, <code>CloudSyncService</code>, <code>AuthService</code> + <code>LocalStore</code>. Tests inject in-memory fakes — <strong>61 tests run with no phone, no Firebase, no network</strong>.</p>
+        </div>
+        <div class="card warm">
+          <h3>One rule</h3>
+          <p>Widgets never import native code or Firebase. Controllers never import widgets or <code>BuildContext</code>. That single rule keeps the layers honest.</p>
+        </div>
+        <div class="note blue">
+          <span class="b">Tip</span>
+          <span>The real entry point is <code>lib/main.dart</code>. The <code>main.dart</code> in the project root is a stale duplicate from earlier — ignore it.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · STATE MANAGEMENT -->
+  <section class="slide" aria-label="State management">
+    <p class="kicker">Inside Flutter</p>
+    <h2>Provider + ChangeNotifier: the whole state story</h2>
+    <div class="two-col grow">
+      <div class="stack">
+        <div class="flow">
+          <div class="step"><span class="n">1</span><div class="txt">User taps a button in a widget</div></div>
+          <div class="step"><span class="n">2</span><div class="txt">Widget calls a method on a controller:<br><code class="inline">context.read&lt;FocusController&gt;().start()</code></div></div>
+          <div class="step"><span class="n">3</span><div class="txt">Controller changes private fields, saves to <code class="inline">LocalStore</code> / native, then <code class="inline">notifyListeners()</code></div></div>
+          <div class="step hot"><span class="n">4</span><div class="txt">Every widget using <code class="inline">context.watch&lt;T&gt;()</code> rebuilds with the new state</div></div>
+        </div>
+        <div class="row" style="gap:8px;">
+          <span class="pill blue">watch = subscribe &amp; rebuild</span>
+          <span class="pill orange">read = one-off / callbacks</span>
+          <span class="pill">never watch in initState</span>
+        </div>
+        <div class="note">
+          <span class="b">Derived state</span>
+          <span><code>remaining</code>, <code>progress</code>, streak and companion mood are computed from stored state — there is no second copy to keep in sync.</span>
+        </div>
+      </div>
+      <div class="stack">
+<pre><span class="c">// lib/main.dart — register controllers</span>
+<span class="f">ChangeNotifierProvider</span>&lt;FocusController&gt;(
+  create: (_) =&gt; <span class="f">FocusController</span>(
+    platform: widget.platform,
+    store: widget.store,
+  ),
+),
+
+<span class="c">// a screen — read state, react to it</span>
+<span class="k">final</span> focus = context.<span class="f">watch</span>&lt;FocusController&gt;();
+<span class="f">FocusDial</span>(
+  progress: focus.progress,
+  remaining: focus.remaining,
+)
+
+<span class="c">// a button — send an action</span>
+onPressed: () =&gt;
+  context.<span class="f">read</span>&lt;FocusController&gt;().<span class="f">start</span>(),</pre>
+        <p class="sub">Controllers in the app: <strong>Settings, Tasks, Focus, Shield, Companion, CloudSession</strong>. <code>_MentoRoot._wire()</code> in <code>main.dart</code> connects them after the first frame.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · START FOCUS -->
+  <section class="slide" aria-label="Starting a focus session">
+    <p class="kicker">Walkthrough · 1</p>
+    <h2>What happens when you tap “Start Focus”</h2>
+    <div class="two-col wide-right grow">
+      <div class="flow">
+        <div class="step"><span class="n">1</span><div class="txt"><strong>Guard</strong> — only from <code class="inline">idle</code>; <code class="inline">_starting</code> blocks double taps</div></div>
+        <div class="step"><span class="n">2</span><div class="txt"><strong>Compute</strong> <code class="inline">endAt = now + selectedMinutes</code></div></div>
+        <div class="step hot"><span class="n">3</span><div class="txt"><strong>Ask native</strong> <code class="inline">startDetox(endAt)</code> if lock is on. Failure is reported but <em>the timer still starts</em></div></div>
+        <div class="step"><span class="n">4</span><div class="txt"><strong>Save state</strong> — phase <code class="inline">focusing</code>, persist <code class="inline">mento_session_v1</code>, reset emergency penalties</div></div>
+        <div class="step"><span class="n">5</span><div class="txt"><strong>Notify</strong> — ticker starts, UI rebuilds, returns <code class="inline">FocusStartResult</code></div></div>
+        <div class="note blue" style="margin-top:2px;">
+          <span class="b">Design</span>
+          <span>A missing permission never breaks the timer. The screen can offer “Start timer anyway” or a retry, while the session keeps counting.</span>
+        </div>
+      </div>
+      <div class="stack">
+<pre><span class="c">// lib/controllers/focus_controller.dart</span>
+<span class="k">final</span> now = _clock();
+<span class="k">final</span> total = <span class="f">Duration</span>(minutes: _selectedMinutes);
+<span class="k">final</span> endAt = now.<span class="f">add</span>(total);
+<span class="k">var</span> lockOn = <span class="k">false</span>;
+<span class="k">if</span> (wantLock) {
+  <span class="k">try</span> {
+    lockOn = <span class="k">await</span> _platform.<span class="f">startDetox</span>(endAt);
+    <span class="k">if</span> (!lockOn) errorCode = <span class="s">'lockUnavailable'</span>;
+  } <span class="k">on</span> <span class="f">DetoxPlatformException</span> <span class="k">catch</span> (e) {
+    errorCode = e.code;
+  }
+}
+_focusTotal = total;
+_endAt = endAt;
+_phase = <span class="f">FocusPhase</span>.focusing;
+_lockRequested = wantLock;
+_lockActive = lockOn;
+<span class="k">await</span> _persistSession();
+_ensureTicker();
+_safeNotify();</pre>
+        <p class="sub">Tests inject a fake <code>clock</code> and <code>FakeDetoxPlatform</code>, so they can “advance” 25 minutes instantly instead of waiting.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · WALL CLOCK -->
+  <section class="slide" aria-label="The timer">
+    <p class="kicker">Walkthrough · 2</p>
+    <h2>A timer that survives your pocket</h2>
+    <div class="two-col center grow">
+      <div class="stack">
+        <div class="formula">remaining = endAt − now<small>endAt is an absolute timestamp stored on disk and in native prefs</small></div>
+        <ul class="clean">
+          <li><strong>Ticker</strong> <code class="inline">Timer.periodic(250 ms)</code> only decides when to repaint — and notifies at most once per second.</li>
+          <li><strong>Expiry</strong> is detected the moment <code class="inline">now ≥ endAt</code>; the worker is idempotent (<code class="inline">_completing</code> guard).</li>
+          <li><strong>Breaks</strong> add the break length to <code class="inline">endAt</code>, so no focus time is lost; resuming early recomputes from the remaining focus.</li>
+        </ul>
+      </div>
+      <div class="stack">
+<pre><span class="c">// The tick — lib/controllers/focus_controller.dart</span>
+<span class="k">final</span> second = <span class="f">max</span>(0, end.<span class="f">difference</span>(now).inSeconds);
+<span class="k">if</span> (second != _lastNotifiedSecond) {
+  _lastNotifiedSecond = second;
+  _safeNotify();            <span class="c">// ≤ 1 rebuild / second</span>
+}
+<span class="k">if</span> (!end.<span class="f">isAfter</span>(now)) {
+  <span class="f">unawaited</span>(_completeSession());
+}</pre>
+        <div class="card">
+          <h3><code>restore()</code> on launch</h3>
+          <p>Reconciles three sources: persisted Dart session <code>mento_session_v1</code>, native <code>flutter.detox_end_ms</code>, and the clock.</p>
+          <p>Ended while Mento was closed? Finalise as <strong>completed</strong>, record the focus time, show the summary. Native ended but Dart expected a lock? <strong>Re-arm</strong> the shield.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · SHIELD -->
+  <section class="slide" aria-label="How the Focus Shield works">
+    <p class="kicker">Walkthrough · 3</p>
+    <h2>The Focus Shield: from UsageStats to the Lock screen</h2>
+    <div class="two-col wide-left grow">
+      <div class="flow">
+        <div class="step"><span class="n">1</span><div class="txt"><strong>DetoxBlockerService</strong> (foreground service) polls <code class="inline">UsageStatsManager.queryEvents()</code> every <strong>350 ms</strong>. An optional AccessibilityService pushes instant window changes.</div></div>
+        <div class="step"><span class="n">2</span><div class="txt"><strong>handleForeground(pkg)</strong> applies ignore rules: break · Mento itself · whitelist · SystemUI / call / IME · 2.5 s launch grace · 1.2 s duplicate cooldown</div></div>
+        <div class="step hot"><span class="n">3</span><div class="txt">Not ignored → count the block and <code class="inline">startActivity(MainActivity)</code> with <code class="inline">EXTRA_FOCUS_LOCK</code> + package</div></div>
+        <div class="step"><span class="n">4</span><div class="txt"><strong>MainActivity</strong> hands it to Dart: <code class="inline">channel.invokeMethod("onFocusLock", …)</code>. If Dart isn’t ready, the package is queued and replayed later.</div></div>
+        <div class="step"><span class="n">5</span><div class="txt"><strong>MethodChannelDetoxPlatform</strong> → <code class="inline">onBlockedCallback</code> → <code class="inline">FocusController.handleBlockedEvent</code></div></div>
+        <div class="step hot"><span class="n">6</span><div class="txt">It bumps <code class="inline">_blockEventSerial</code>; <strong>HomeShell</strong> sees the serial change and pushes the <strong>FocusLockScreen</strong></div></div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3>The channel · <code>com.omar.mento/detox</code></h3>
+          <p style="line-height:1.7;"><code>getInstalledApps</code> · <code>setAllowedApps</code> · <code>getAllowedPackages</code> · <code>launchApp</code> · <code>getPermissionStatus</code> · <code>openPermissionSettings</code> · <code>requestNotificationPermission</code> · <code>startDetox</code> · <code>stopDetox</code> · <code>rescheduleDetox</code> · <code>setBreak</code> · <code>getDetoxState</code></p>
+          <p>Native → Dart: <code>onFocusLock({packageName})</code></p>
+        </div>
+        <div class="card warm">
+          <h3>Survives reboot, fights task-killers</h3>
+          <p><strong>BootReceiver</strong> re-arms the service if <code>detox_end_ms &gt; now</code>. On app resume, <code>syncWithPlatform()</code> re-arms the shield if the system stopped it.</p>
+        </div>
+        <div class="row" style="gap:7px;">
+          <span class="pill orange">Poll 350 ms</span>
+          <span class="pill">Grace 2.5 s</span>
+          <span class="pill">Dedupe 1.2 s</span>
+          <span class="pill blue">Foreground service</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · SHARED PREFS -->
+  <section class="slide" aria-label="Shared state between Dart and Kotlin">
+    <p class="kicker">Walkthrough · 4</p>
+    <h2>Two languages, one source of truth</h2>
+    <div class="two-col grow">
+      <div class="stack">
+        <p>Dart and Kotlin read and write the <strong>same SharedPreferences file</strong> (<code>FlutterSharedPreferences</code>). No sync protocol — the session window lives in one place, and the native service makes every decision from it.</p>
+        <table>
+          <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>flutter.detox_end_ms</code></td><td>Session end (epoch ms); <code>0</code> = inactive</td></tr>
+            <tr><td><code>flutter.break_end_ms</code></td><td>Break end; blocking paused while in the future</td></tr>
+            <tr><td><code>flutter.detox_blocked_count</code></td><td>Blocks during this session</td></tr>
+            <tr><td><code>flutter.allowed_packages</code></td><td>Whitelist in Flutter’s JSON-list encoding</td></tr>
+            <tr><td><code>detox_allowed_packages</code></td><td>Native string-set fallback mirror</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3>Details that matter</h3>
+          <p><code>DetoxPrefs.kt</code> replicates <code>shared_preferences</code>’ list encoding (a sentinel prefix + JSON array) and always uses <code>commit()</code> — never <code>apply()</code> — so a process death cannot lose a whitelist edit.</p>
+        </div>
+        <div class="card">
+          <h3>Expiry keeps the score</h3>
+          <p>When <code>end_ms</code> passes, the native layer clears the end and break times but <strong>keeps the blocked count</strong>, so the Dart summary can report “N distractions blocked”.</p>
+        </div>
+        <div class="note">
+          <span class="b">Why it matters</span>
+          <span>Because native reads the clock directly, the shield keeps working even if Flutter is frozen or the screen is off.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · ALLOWED APPS LOCK -->
+  <section class="slide" aria-label="Allowed apps lock">
+    <p class="kicker">Walkthrough · 5</p>
+    <h2>Allowed apps: choose them before you lock</h2>
+    <div class="two-col grow">
+      <div class="stack">
+        <div class="vs">
+          <div class="col">
+            <h3>Before locking</h3>
+            <p>“Choose apps” is visible in Focus, Shield and Settings. The picker lists installed apps with icons; selections are saved to native prefs and queued for cloud sync.</p>
+          </div>
+          <div class="col good">
+            <h3>During a session</h3>
+            <p>The button is gone; a lock note explains why. Tiles still open whitelisted apps. Settings disables the row. Cloud changes wait until the session ends.</p>
+          </div>
+        </div>
+        <div class="note blue">
+          <span class="b">Rule</span>
+          <span>Hiding a button is not enough. The rule is enforced where the data lives, then mirrored in the UI for a good experience.</span>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3><span class="accent">1</span> · UI</h3>
+          <p><code>AllowedAppsLauncher(canEdit: false)</code> hides “Choose apps”. Focus passes <code>idle</code>, Shield passes <code>!sessionLive</code>, Focus Lock always passes <code>false</code>. <code>showAllowedAppsSheet()</code> refuses to open mid-session.</p>
+        </div>
+        <div class="card">
+          <h3><span class="accent">2</span> · Controller</h3>
+          <p><code>ShieldController.setSessionLocked(focus.isSessionActive)</code>; <code>saveAllowedPackages()</code> throws <code>AllowedAppsLockedException</code>; a cloud list arriving mid-session is parked and applied after unlock.</p>
+        </div>
+        <div class="card">
+          <h3><span class="accent">3</span> · Native</h3>
+          <p><code>MainActivity.setAllowedApps</code> returns <code>SESSION_ACTIVE</code> if <code>detox_end_ms &gt; now</code>. Even a stale or compromised Dart layer cannot edit the whitelist.</p>
+        </div>
+        <div class="row" style="gap:7px;">
+          <span class="pill green">4 new tests in allowed_apps_lock_test.dart</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 · EMERGENCY EXIT -->
+  <section class="slide" aria-label="Calculus Emergency Exit">
+    <p class="kicker">Walkthrough · 6</p>
+    <h2>Quitting early is deliberately inconvenient</h2>
+    <div class="two-col grow">
+      <div class="stack">
+        <div class="formula">cooldown = min(15 s × 2<sup>n−1</sup>, 300 s)<small>n = wrong answers in this cooldown window</small></div>
+        <div class="row" style="gap:7px;">
+          <span class="pill orange">1 wrong → 15 s</span>
+          <span class="pill">2 → 30 s</span>
+          <span class="pill">3 → 60 s</span>
+          <span class="pill">… cap 5 min</span>
+        </div>
+        <ul class="clean">
+          <li><strong>Correct answer</strong> → session ends immediately, partial focus recorded with <code class="inline">completed: false</code>.</li>
+          <li><strong>Wrong answer</strong> → cooldown starts, next question is harder, penalties persisted to <code class="inline">mento_emergency_*</code> so relaunching the app doesn’t clear them.</li>
+          <li>Difficulty: level 0 → 1 after the first miss → 2 from the second miss on.</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <table>
+          <thead><tr><th>Level</th><th>Integral</th><th>Answer</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill">0</span></td><td>∫₀ᵇ (2ax + c) dx</td><td>a·b² + c·b</td></tr>
+            <tr><td><span class="pill blue">1</span></td><td>∫₀ᵇ (3ax² + c) dx</td><td>a·b³ + c·b</td></tr>
+            <tr><td><span class="pill orange">2</span></td><td>∫₀ᵇ (4ax³ + c) dx</td><td>a·b⁴ + c·b</td></tr>
+          </tbody>
+        </table>
+        <div class="card">
+          <h3>Pure logic, easy to test</h3>
+          <p><code>EmergencyExitPolicy</code> and <code>CalculusQuestionGenerator</code> live in <code>lib/services/calculus_emergency_exit.dart</code> with no Flutter dependencies. The injected <code>Random</code> and clock make every outcome deterministic in tests.</p>
+        </div>
+        <div class="note blue">
+          <span class="b">UX</span>
+          <span>The sheet shows the equation, four options and an explanation after each attempt — the barrier is effort, not punishment.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 · CLOUD SYNC -->
+  <section class="slide" aria-label="Local-first cloud sync">
+    <p class="kicker">Data</p>
+    <h2>Local-first, cloud as a best-effort mirror</h2>
+    <div class="two-col grow">
+      <div class="flow">
+        <div class="step"><span class="n">1</span><div class="txt"><strong>Every write goes local first</strong> — <code class="inline">LocalStore</code> (SharedPreferences)</div></div>
+        <div class="step"><span class="n">2</span><div class="txt">Controller calls <code class="inline">markTasksDirty()</code> / settings / stats / allowed on <code class="inline">CloudContext</code></div></div>
+        <div class="step"><span class="n">3</span><div class="txt"><strong>Debounce 800 ms</strong> → <code class="inline">flush()</code> pushes only dirty sections</div></div>
+        <div class="step hot"><span class="n">4</span><div class="txt"><strong>Failure?</strong> flags stay dirty, phase stays <code class="inline">pending</code>, UI is notified once, retry on resume / next edit. Local data is never discarded.</div></div>
+        <div class="step"><span class="n">5</span><div class="txt"><strong>CloudSessionController</strong> reacts to auth: pulls <code class="inline">users/{uid}</code>, applies remote data, or uploads the local profile</div></div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3>Ownership rule</h3>
+          <p>If a <strong>different</strong> account signs in on the same device and has no cloud data, the previous owner’s local tasks/stats are wiped — never uploaded into the new account.</p>
+        </div>
+        <div class="card">
+          <h3>Who syncs?</h3>
+          <p>Only verified Firebase users. Unverified accounts, signed-out users and <strong>offline profiles</strong> stay local-only. If Firebase isn’t configured, “Continue offline” unlocks the app with no account at all.</p>
+        </div>
+        <div class="card warm">
+          <h3>Firestore layout</h3>
+          <p><code>users/{uid}</code> — settings, stats, allowedPackages<br><code>users/{uid}/tasks/{taskId}</code> — one document per task<br>Rules: allow read/write only when <code>request.auth.uid == uid</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 · COMPANION + CRASH FIX -->
+  <section class="slide" aria-label="Companion and the crash fix">
+    <p class="kicker">War story</p>
+    <h2>A crash, a “99,419 px overflow”, and what they taught us</h2>
+    <div class="two-col grow">
+      <div class="stack">
+        <div class="card">
+          <h3>The companion</h3>
+          <p>One mascot, four moods: <strong>celebrate</strong> (≈1.6 s) → <strong>focus</strong> (session active) → <strong>overdue</strong> (pending work) → <strong>idle</strong>. A painted widget with breathing, blinking and celebration bursts.</p>
+        </div>
+        <div class="flow">
+          <div class="step hot"><span class="n">!</span><div class="txt">Crash: <code class="inline">dependOnInheritedWidgetOfExactType&lt;MediaQuery&gt;()</code> called before <code class="inline">initState()</code> completed</div></div>
+          <div class="step"><span class="n">?</span><div class="txt"><code class="inline">initState()</code> called <code class="inline">_syncLoops()</code>, which read <code class="inline">MediaQuery.maybeOf(context)</code>. Inherited widgets aren’t available yet.</div></div>
+          <div class="step"><span class="n">✓</span><div class="txt">Cache <code class="inline">_reduceMotion</code> in <code class="inline">didChangeDependencies()</code> and start loops there. <code class="inline">initState</code> only creates controllers.</div></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="note">
+          <span class="b">Symptom ≠ bug</span>
+          <span>The giant red error sheet caused the “BOTTOM OVERFLOWED BY 99419 PIXELS” message. Fixing the root exception fixed the overflow too.</span>
+        </div>
+        <div class="card">
+          <h3>Why tests missed it</h3>
+          <p><code>pumpMentoApp</code> hard-coded <code>animate: false</code>, so the tests never exercised the animated path that touched <code>MediaQuery</code>. Fix: add an <code>animate</code> parameter and two regression tests — animated companion mounts without errors, and reduce-motion is respected.</p>
+        </div>
+        <div class="card">
+          <h3>Pattern to reuse: serial counters</h3>
+          <p>One-shot events use incrementing serials (<code>blockEventSerial</code>, <code>summary.serial</code>, <code>failureSerial</code>, <code>celebrationSerial</code>) instead of booleans. The screen remembers the last serial it reacted to and acts only when it changes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 · QUALITY -->
+  <section class="slide" aria-label="Quality and verification">
+    <p class="kicker">Quality</p>
+    <h2>What’s verified — and what still needs a phone</h2>
+    <div class="stats" style="margin-bottom:12px;">
+      <div class="stat"><b>61</b><span>tests passing across 8 test files</span></div>
+      <div class="stat"><b>0</b><span>analyzer issues in lib/ and test/</span></div>
+      <div class="stat"><b>6</b><span>ChangeNotifier controllers</span></div>
+      <div class="stat"><b>46</b><span>Dart files under lib/</span></div>
+    </div>
+    <div class="two-col grow">
+      <div class="card green">
+        <h3>Checked in this workspace</h3>
+        <p><code>flutter analyze --no-pub</code> — clean apart from 4 notices in the stale root <code>main.dart</code>.</p>
+        <p><code>flutter test --no-pub</code> — all 61 pass, including the allowed-apps lock, companion crash regression, cloud sync and emergency-exit suites.</p>
+        <p><code>flutter build apk --debug --no-pub</code> — succeeds; the APK contains the new icon layers, splash mark and the latest code.</p>
+      </div>
+      <div class="card warm">
+        <h3>Known limitations</h3>
+        <p><strong>Firebase isn’t configured here</strong> — real sign-in, email delivery and Firestore sync are covered by tests with fakes, not end-to-end.</p>
+        <p><strong>On-device blocking isn’t verified</strong> — foreground service, UsageStats polling, overlay bring-to-front and OEM battery behaviour need real hardware.</p>
+        <p><strong>Release signing</strong> still uses the template’s debug keystore; configure a real key before publishing.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 · TRY IT -->
+  <section class="slide" aria-label="Try it and learn more">
+    <p class="kicker">Next steps</p>
+    <h2>Try it, read it, change it</h2>
+    <div class="two-col grow">
+      <div class="stack">
+        <h3 style="color:var(--orange); font-size:clamp(12px,1vw,15px); letter-spacing:0.08em; text-transform:uppercase; margin-top:0.2em;">Run &amp; check</h3>
+<pre><span class="c"># from the "New folder" project</span>
+flutter.bat pub get
+flutter.bat run                      <span class="c"># phone via USB</span>
+flutter.bat analyze --no-pub
+flutter.bat test --no-pub
+flutter.bat build apk --debug --no-pub
+<span class="c"># → build\app\outputs\flutter-apk\app-debug.apk</span></pre>
+        <div class="row" style="gap:7px;">
+          <span class="pill orange">MENTO_DEMO=true</span>
+          <span class="pill blue">MENTO_TAB=tasks | shield</span>
+          <span class="pill">Continue offline</span>
+        </div>
+        <div class="note blue">
+          <span class="b">Install</span>
+          <span>Copy <code>app-debug.apk</code> to the phone, tap it in Files and allow “Install unknown apps”. Updating over the existing Mento keeps your data.</span>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3>Documentation in <code>docs/</code></h3>
+          <p><strong>DOCUMENTATION.md</strong> — full app manual: features, architecture, storage, native shield, sync, testing, limitations.</p>
+          <p><strong>CODE_GUIDE.md</strong> — learner’s tour: mental model, six Flutter ideas, reading order, six code walkthroughs, exercises.</p>
+          <p><strong>presentation.html</strong> — this deck (open in any browser; <strong>P</strong> prints to PDF).</p>
+        </div>
+        <div class="card warm">
+          <h3>Suggested reading order</h3>
+          <p><strong>1.</strong> <code>models/focus_math.dart</code> → <code>models/task.dart</code> → <code>services/local_store.dart</code></p>
+          <p><strong>2.</strong> <code>controllers/companion_controller.dart</code> → <code>main.dart</code></p>
+          <p><strong>3.</strong> <code>controllers/focus_controller.dart</code> → <code>services/detox_platform.dart</code> → Kotlin <code>detox/</code></p>
+        </div>
+        <p class="sub" style="text-align:center; margin-top:4px;">Mento — <strong>Focus deeper. Scroll less.</strong></p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="controls" aria-label="Presentation controls">
+  <div class="group">
+    <button class="btn" id="prev" type="button" aria-label="Previous slide">← Prev</button>
+    <button class="btn primary" id="next" type="button" aria-label="Next slide">Next →</button>
+    <span class="counter" id="counter">1 / 16</span>
+  </div>
+  <div class="dots" id="dots" role="tablist" aria-label="Slides"></div>
+  <div class="group">
+    <span class="hint"><kbd>←</kbd> <kbd>→</kbd> navigate · <kbd>F</kbd> fullscreen · <kbd>P</kbd> print</span>
+    <button class="btn" id="fs" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⤢</button>
+    <button class="btn" id="print" type="button" aria-label="Print or save as PDF" title="Print / save as PDF">⎙</button>
+  </div>
+</nav>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var bar = document.getElementById('bar');
+  var counter = document.getElementById('counter');
+  var dotsWrap = document.getElementById('dots');
+  var index = 0;
+
+  slides.forEach(function (s, k) {
+    var d = document.createElement('i');
+    d.setAttribute('role', 'tab');
+    d.setAttribute('aria-label', 'Slide ' + (k + 1));
+    d.title = (s.getAttribute('aria-label') || ('Slide ' + (k + 1)));
+    d.addEventListener('click', function () { show(k); });
+    dotsWrap.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+
+  function show(n) {
+    index = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, k) { s.classList.toggle('active', k === index); });
+    dots.forEach(function (d, k) {
+      d.classList.toggle('on', k === index);
+      d.setAttribute('aria-selected', k === index ? 'true' : 'false');
+    });
+    counter.textContent = (index + 1) + ' / ' + slides.length;
+    bar.style.width = ((index + 1) / slides.length * 100) + '%';
+    try { history.replaceState(null, '', '#' + (index + 1)); } catch (e) { /* file:// in some browsers */ }
+    var active = slides[index];
+    if (active && active.scrollTop) active.scrollTop = 0;
+  }
+
+  document.getElementById('prev').addEventListener('click', function () { show(index - 1); });
+  document.getElementById('next').addEventListener('click', function () { show(index + 1); });
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  document.getElementById('fs').addEventListener('click', function () {
+    if (document.fullscreenElement) { document.exitFullscreen(); }
+    else if (document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen(); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ') { e.preventDefault(); show(index + 1); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); show(index - 1); }
+    else if (k === 'Home') { e.preventDefault(); show(0); }
+    else if (k === 'End') { e.preventDefault(); show(slides.length - 1); }
+    else if (k === 'f' || k === 'F') { document.getElementById('fs').click(); }
+    else if (k === 'p' || k === 'P') { e.preventDefault(); window.print(); }
+  });
+
+  var touchX = null;
+  document.getElementById('deck').addEventListener('touchstart', function (e) {
+    touchX = e.changedTouches[0].clientX;
+  }, { passive: true });
+  document.getElementById('deck').addEventListener('touchend', function (e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 55) show(index + (dx < 0 ? 1 : -1));
+    touchX = null;
+  }, { passive: true });
+
+  var fromHash = parseInt((window.location.hash || '').replace('#', ''), 10);
+  show(isNaN(fromHash) ? 0 : fromHash - 1);
+})();
+</script>
+</body>
+</html>
